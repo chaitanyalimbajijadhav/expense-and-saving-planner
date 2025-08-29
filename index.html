@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Expense & Savings Planner</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  
+  <div class="form-container" id="authSection">
+    <h1 id="formTitle">Login</h1>
+    <form onsubmit="return handleAuth(event)">
+      <div class="input-box">
+        <input type="text" id="name" required style="display:none;">
+        <label id="nameLabel" style="display:none;">Full Name</label>
+      </div>
+      <div class="input-box">
+        <input type="email" id="email" required>
+        <label>Email</label>
+      </div>
+      <div class="input-box">
+        <input type="password" id="password" required>
+        <label>Password</label>
+      </div>
+      <button type="submit" id="authBtn">Login</button>
+      <p class="switch">
+        Don’t have an account? <a href="#" onclick="toggleForm()">Sign Up</a>
+      </p>
+    </form>
+  </div>
+
+  
+  <div id="plannerSection" style="display:none;">
+    <h1>💰 Expense & Savings Planner</h1>
+    <div class="container">
+      <div class="input-section">
+        <h2>Enter Income & Expenses</h2>
+        <label>Income: <input type="number" id="income" /></label><br>
+
+        <label>Food: <input type="number" id="food" /></label>
+        <label>Travel: <input type="number" id="travel" /></label>
+        <label>Shopping: <input type="number" id="shopping" /></label>
+        <label>Other: <input type="number" id="other" /></label>
+
+        <label>Savings Goal: <input type="number" id="goal" /></label>
+
+        <button onclick="calculate()">Calculate</button>
+      </div>
+
+      <div class="output-section">
+        <h2>Summary</h2>
+        <p id="total-expense">Total Expense: Rs 00</p>
+        <p id="balance">Remaining Balance: Rs 00</p>
+        <p id="goal-status">Goal Status: N/A</p>
+        <p id="warning"></p>
+        <p id="tip"></p>
+        <canvas id="expenseChart" width="300" height="300"></canvas>
+      </div>
+    </div>
+  </div>
+
+ 
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    let isLogin = true;
+
+    function toggleForm() {
+      isLogin = !isLogin;
+      document.getElementById("formTitle").innerText = isLogin ? "Login" : "Sign Up";
+      document.getElementById("authBtn").innerText = isLogin ? "Login" : "Sign Up";
+
+      const nameInput = document.getElementById("name");
+      const nameLabel = document.getElementById("nameLabel");
+      if (isLogin) {
+        nameInput.style.display = "none";
+        nameLabel.style.display = "none";
+      } else {
+        nameInput.style.display = "block";
+        nameLabel.style.display = "block";
+      }
+    }
+
+    function handleAuth(e) {
+      e.preventDefault();
+      const name = document.getElementById("name").value;
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+
+      if (isLogin) {
+       
+        const user = JSON.parse(localStorage.getItem("user"));
+        if (user && user.email === email && user.password === password) {
+          alert("Login Successful 🎉");
+          document.getElementById("authSection").style.display = "none";
+          document.getElementById("plannerSection").style.display = "block";
+        } else {
+          alert("❌ Invalid credentials");
+        }
+      } else {
+       
+        localStorage.setItem("user", JSON.stringify({ name, email, password }));
+        alert("Signup Successful ✅, please login.");
+        toggleForm(); 
+      }
+    }
+
+    function calculate() {
+      const income = parseFloat(document.getElementById("income").value) || 0;
+      const food = parseFloat(document.getElementById("food").value) || 0;
+      const travel = parseFloat(document.getElementById("travel").value) || 0;
+      const shopping = parseFloat(document.getElementById("shopping").value) || 0;
+      const other = parseFloat(document.getElementById("other").value) || 0;
+      const goal = parseFloat(document.getElementById("goal").value) || 0;
+
+      const totalExpense = food + travel + shopping + other;
+      const balance = income - totalExpense;
+      const chartCtx = document.getElementById("expenseChart").getContext("2d");
+
+      document.getElementById("total-expense").innerText = `Total Expense: ₹${totalExpense}`;
+      document.getElementById("balance").innerText = `Remaining Balance: ₹${balance}`;
+
+      if (balance < 0) {
+        document.getElementById("warning").innerText = "⚠️ Warning: You are overspending!";
+      } else {
+        document.getElementById("warning").innerText = "";
+      }
+
+      if (goal > 0) {
+        if (balance >= goal) {
+          document.getElementById("goal-status").innerText = "🎉 Goal Achieved!";
+        } else {
+          document.getElementById("goal-status").innerText = `You need ₹${goal - balance} more to reach your goal.`;
+        }
+      }
+
+      const tips = [
+        "💡 Tip: Try cooking at home to save on food expenses.",
+        "💡 Tip: Track every rupee you spend to understand your habits.",
+        "💡 Tip: Avoid impulse buying, sleep on big purchases.",
+        "💡 Tip: Use public transport to reduce travel costs.",
+        "💡 Tip: Set weekly spending limits."
+      ];
+      const randomTip = tips[Math.floor(Math.random() * tips.length)];
+      document.getElementById("tip").innerText = randomTip;
+
+      if (window.pieChart) window.pieChart.destroy();
+      window.pieChart = new Chart(chartCtx, {
+        type: 'pie',
+        data: {
+          labels: ['Food', 'Travel', 'Shopping', 'Other'],
+          datasets: [{
+            label: 'Expenses',
+            data: [food, travel, shopping, other],
+            backgroundColor: ['#ff6384', '#36a2eb', '#ffcd56', '#4bc0c0'],
+            borderWidth: 1
+          }]
+        },
+        options: { responsive: false }
+      });
+    }
+  </script>
+</body>
+</html>
